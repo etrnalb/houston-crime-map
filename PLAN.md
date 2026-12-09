@@ -52,6 +52,32 @@ An MCP server answering plain-English questions with numbers ("when are car brea
 "what's most common in 77002?"). It reads only the aggregated results, never the raw incidents, and states
 the period and the limits with each answer.
 
+## Added 9 December 2026: the Houston region
+
+Written before downloading the regional data. Surrounding agencies publish no incident-level data, so the region
+is compared at the level of whole cities and counties, using the FBI's Crime Data Explorer (monthly offense
+counts and covered population for each agency, 2019 to 2025).
+
+**Areas:** the City of Houston (HPD, using the FBI's figures so it is measured the same way as the rest); 26
+suburban police departments (Pasadena, Pearland, Sugar Land, Baytown, League City, Katy, Missouri City, Conroe,
+Deer Park, La Porte, Friendswood, Webster, Humble, Tomball, Jersey Village, Stafford, Richmond, Rosenberg,
+Galena Park, Jacinto City, Bellaire, West University Place, Southside Place, Memorial Villages, Hedwig Village,
+Spring Valley Village); and the unincorporated parts of Harris, Fort Bend, Montgomery, Brazoria and Galveston
+counties (sheriff plus constables). Boundaries: Census Bureau city limits; unincorporated area = county minus
+all incorporated cities.
+
+**Measures:** violent and property offenses (FBI definitions) per 1,000 residents, averaged over 2023–2025;
+change from 2019 to 2025.
+
+**Rules:**
+- An agency is included only if it reported all 36 months of 2023–2025; otherwise it is shown as "incomplete".
+- Cities under 10,000 residents are marked "small": a few offenses swing their rates.
+- Unincorporated areas: sheriff and constable offenses are added together and divided by the sheriff's covered
+  population. Constables also work inside some cities, so these rates may be slightly high.
+- Cities with large shopping, office or industrial areas draw visitors, which raises their per-resident rates;
+  the page says so and doesn't rank places as safe or dangerous.
+- No times of day or neighborhoods for the suburbs: the FBI data doesn't have them.
+
 ## Limits to state
 
 - Reported crime only. Many offenses (especially theft and sexual assault) are under-reported, and reporting
