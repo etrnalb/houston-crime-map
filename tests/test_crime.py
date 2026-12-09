@@ -82,3 +82,34 @@ def test_no_incident_level_fields_in_real_output():
     text = real.read_text()
     for bad in ('"lat"', '"lon"', '"block"', '"incident"', "Map Latitude", "streetnumber"):
         assert bad not in text
+
+
+REGION = {"recent_years": [2023, 2024, 2025],
+          "reference": {"Texas": {"V": {"2025": 3.5}, "P": {"2025": 18.1}}},
+          "units": {n: {"kind": k, "population_2025": pop, "small": pop < 10000, "complete": True,
+                        "rate_recent": {"V": v, "P": 10.0}, "change_2019_2025_pct": {"V": None, "P": -5.0}}
+                    for n, k, pop, v in [("Pearland", "city", 130000, 1.0), ("Sugar Land", "city", 110000, 0.7),
+                                         ("Southside Place", "city", 1900, 0.5), ("Unincorporated Harris County", "county", 2178000, 4.5)]}}
+
+
+@pytest.fixture
+def region(tmp_path, monkeypatch):
+    p = tmp_path / "region.json"
+    p.write_text(json.dumps(REGION))
+    monkeypatch.setattr(crime, "REGION", p)
+    crime.region.cache_clear()
+
+
+def test_region_compare_and_aliases(region):
+    r = crime.region_crime_rates(["pearland", "Cypress", "Southside Place"])
+    a, b, c = r["places"]
+    assert a["place"] == "Pearland" and b["place"] == "Unincorporated Harris County" and "Not a city" in b["note_on_place"]
+    assert "covers" in b and "caution" in c
+    assert r["for_reference"]["Texas"]["violent_per_1000_2025"] == 3.5
+
+
+def test_region_all_sorted_and_unknown(region):
+    rows = crime.region_crime_rates()["places"]
+    assert rows[0]["place"] == "Unincorporated Harris County"
+    with pytest.raises(crime.AnswerError, match="No regional data"):
+        crime.region_crime_rates(["Austin"])

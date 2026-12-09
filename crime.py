@@ -231,3 +231,79 @@ def city_overview() -> dict:
     return {"offenses_recent": d["city"]["total_recent"],
             "most_common": d["city"]["top_offenses"][:10], "per_year": d["city"]["yearly"], "data_end": d["data_end"],
             **_meta("The latest year is partial.")}
+
+
+# ---------------------------------------------------------------------------------------- region
+
+REGION = Path(os.environ.get("HCM_REGION", Path(__file__).parent / "results" / "region.json"))
+# Well-known unincorporated communities -> the county area that covers them.
+REGION_ALIASES = {
+    "spring": "Unincorporated Harris County", "cypress": "Unincorporated Harris County", "channelview": "Unincorporated Harris County",
+    "atascocita": "Unincorporated Harris County", "aldine": "Unincorporated Harris County", "crosby": "Unincorporated Harris County",
+    "highlands": "Unincorporated Harris County", "huffman": "Unincorporated Harris County", "klein": "Unincorporated Harris County",
+    "the woodlands": "Unincorporated Montgomery County", "woodlands": "Unincorporated Montgomery County",
+    "porter": "Unincorporated Montgomery County", "magnolia": "Unincorporated Montgomery County",
+    "cinco ranch": "Unincorporated Fort Bend County", "fresno": "Unincorporated Fort Bend County", "sienna": "Unincorporated Fort Bend County",
+    "pecan grove": "Unincorporated Fort Bend County", "mission bend": "Unincorporated Fort Bend County",
+    "bunker hill": "Memorial Villages", "piney point": "Memorial Villages", "hunters creek": "Memorial Villages",
+    "west u": "West University Place", "harris county": "Unincorporated Harris County", "fort bend": "Unincorporated Fort Bend County",
+    "montgomery county": "Unincorporated Montgomery County", "brazoria county": "Unincorporated Brazoria County",
+    "galveston county": "Unincorporated Galveston County",
+}
+
+
+@lru_cache(maxsize=1)
+def region():
+    if not REGION.exists():
+        raise AnswerError(f"{REGION} not found: run get_region.py and region.py first (see README).")
+    return json.loads(REGION.read_text())
+
+
+def _resolve_place(place):
+    units = region()["units"]
+    low = (place or "").strip().lower()
+    if low in REGION_ALIASES:
+        return REGION_ALIASES[low], low != REGION_ALIASES[low].lower()
+    for n in units:
+        if n.lower() == low:
+            return n, False
+    hits = [n for n in units if low and low in n.lower()]
+    if len(hits) == 1:
+        return hits[0], False
+    close = difflib.get_close_matches(place.title(), list(units), n=1, cutoff=0.6)
+    if close:
+        return close[0], False
+    raise AnswerError(f"No regional data for '{place}'. Covered: {', '.join(units)}. "
+                      "Unincorporated communities like Spring, Cypress or The Woodlands count under their county.")
+
+
+def _place_row(name, alias=False):
+    u = region()["units"][name]
+    yrs = region()["recent_years"]
+    row = {"place": name, "residents_2025": u["population_2025"],
+           "violent_per_1000_a_year": u["rate_recent"]["V"], "property_per_1000_a_year": u["rate_recent"]["P"],
+           "violent_change_2019_2025_pct": u["change_2019_2025_pct"]["V"], "property_change_2019_2025_pct": u["change_2019_2025_pct"]["P"],
+           "period": f"{yrs[0]}-{yrs[-1]} average"}
+    if u["small"]:
+        row["caution"] = "Under 10,000 residents: a few offenses change the rate a lot."
+    if u["kind"] == "county":
+        row["covers"] = "Unincorporated areas only (sheriff and constables); cities inside the county are listed separately."
+    if alias:
+        row["note_on_place"] = f"Not a city with its own police; covered by {name}."
+    return row
+
+
+def region_crime_rates(places: list[str] | None = None) -> dict:
+    """Crime rates per 1,000 residents for Houston, its suburbs and the unincorporated county areas, with Texas
+    and US averages. Use it to compare cities, e.g. ["Pearland", "Sugar Land"], or leave empty for all.
+
+    Args:
+        places: city or community names (Pasadena, Katy, The Woodlands, Cypress, Spring...). Empty for all.
+    """
+    reg = region()
+    rows = [_place_row(*_resolve_place(p)) for p in places] if places else \
+        sorted((_place_row(n) for n in reg["units"]), key=lambda r: -(r["violent_per_1000_a_year"] or 0))
+    ref = {a: {"violent_per_1000_2025": v["V"]["2025"], "property_per_1000_2025": v["P"]["2025"]} for a, v in reg["reference"].items()}
+    return {"places": rows, "for_reference": ref, "source": "FBI Crime Data Explorer (agency reports to the FBI)",
+            "note": ("Rates use residents, so cities with big shopping, office or industrial areas look higher than the risk to "
+                     "residents. Reported crime only. Violent = murder, rape, robbery, aggravated assault.")}

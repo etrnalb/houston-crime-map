@@ -12,14 +12,15 @@ import crime
 mcp = MCPServer(
     name="houston-crime",
     instructions=(
-        "Answer questions about reported crime in the City of Houston by neighborhood or ZIP code. "
+        "Answer questions about reported crime in the City of Houston by neighborhood or ZIP code, and compare "
+        "Houston with its suburbs and unincorporated county areas (region_crime_rates). "
         "Areas accept everyday names (Montrose, Galleria, the Heights) and crimes accept everyday names "
         "(car break-ins, car theft, robbery). Always pass on each result's 'note': counts are reported "
         "offenses, not risk, and areas with many visitors show more offenses. Don't call areas dangerous or safe."
     ),
 )
 
-for fn in (crime.list_areas, crime.area_summary, crime.when_is_crime_highest, crime.compare_areas, crime.city_overview):
+for fn in (crime.list_areas, crime.area_summary, crime.when_is_crime_highest, crime.compare_areas, crime.city_overview, crime.region_crime_rates):
     mcp.add_tool(fn)
 
 if __name__ == "__main__":

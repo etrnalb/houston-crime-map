@@ -3,7 +3,7 @@
 const ENFORCEMENT = ["40A", "40B", "40C", "35A", "35B", "520", "90D"];   // offenses mostly found by police activity
 
 const TEXT = {
-  "intro": "1.93 million offenses reported to the Houston Police Department from January 2019 to June 2026, mapped by neighborhood: is crime rising, where is it concentrated, what is most common where, and when it happens. The questions and rules were written down before the analysis.",
+  "intro": "1.93 million offenses reported to the Houston Police Department from January 2019 to June 2026, mapped by neighborhood: is crime rising, where is it concentrated, what is most common where, and when it happens. Then Houston compared with 26 suburbs and five counties' unincorporated areas. The questions and rules were written down before the analysis.",
   "tiles": `
     <div class="card"><b>−14%</b>violent offenses in 2025 compared with 2019</div>
     <div class="card"><b>3.5%</b>of street blocks account for half of all offenses</div>
@@ -26,20 +26,24 @@ const TEXT = {
 
   "a-season": "<b>A little, for violent crime.</b> Violent offenses peak in May at 82 a day, 18% more than in February (69). Property crime barely changes through the year (8% between its highest and lowest months).",
 
+  "a-region": "<b>Houston's rates are far above its suburbs'.</b> In 2023–2025 the city of Houston had 10.5 violent offenses per 1,000 residents a year, three times the Texas rate (3.5 in 2025). Most suburbs are at or below the state rate: Sugar Land 0.7, League City 0.9, Pearland 1.0. Unincorporated Harris County, home to 2.2 million people in areas like Spring, Cypress and Channelview, sits between them at 4.5, and its violent crime rate rose 7% from 2019 to 2025 while Houston's fell 18%. Humble (9.2) and Webster (5.0) look high, but they are small cities with large commercial areas, so their per-resident rates overstate the risk to residents.",
+  "n-region": "Source: each agency's reports to the FBI (Crime Data Explorer), using the FBI's definitions, so Houston is measured the same way as everyone else (its numbers differ by a few percent from HPD's own file above). Unincorporated areas combine the sheriff and all constable precincts and use the sheriff's covered population; constables also patrol some cities, so those rates may be slightly high. Changes since 2019 are shown only when both years have at least 20 offenses; Tomball reported none in 2019. Places under 10,000 residents are marked small. Montgomery County also includes The Woodlands; Fort Bend includes Cinco Ranch and Sienna.",
   "agent": `
     <p class="q">When are car break-ins worst in Midtown?</p>
     <p>9 pm to midnight (31% of them), and Saturdays most of all. The quietest hours are 4 to 7 am. Based on 2,585 car break-ins with a known time in 2023–2025.</p>
     <p class="q">What's most common in 77002?</p>
     <p>Car break-ins (13%), simple assault (11%) and other offenses (10%) of 18,730 offenses. More common than citywide: obscene material (7×), prostitution (5×), pocket-picking (3.6×).</p>
+    <p class="q">How does Pearland compare with Sugar Land and The Woodlands?</p>
+    <p>Per 1,000 residents a year (2023–2025): Pearland 1.0 violent and 14.2 property; Sugar Land 0.7 and 13.0; The Woodlands is unincorporated, so it is counted with unincorporated Montgomery County: 2.0 and 9.4. Texas: 3.5 and 18.1.</p>
     <p class="q">When do robberies happen in Houston?</p>
     <p>Most often 7 to 10 pm (18% of robberies) and on Saturdays; least often 6 to 9 am.</p>
     <p class="muted" style="margin:10px 0 0">Every answer also states the period, the source, and that counts are not risk. <a href="https://github.com/etrnalb/houston-crime-map#ask-it-in-plain-english">Set it up ↗</a></p>`,
 
   "limits": `
-    <li>Offenses reported to HPD in the City of Houston only. Unincorporated Harris County, and cities like Pasadena or Bellaire, aren't included.</li>
+    <li>The map, neighborhoods and timing cover the City of Houston only (HPD's detailed data). Surrounding cities and counties publish no incident-level data, so question 7 compares them as whole places using their reports to the FBI.</li>
     <li>Reported crime is not all crime. Theft and sexual assault in particular are under-reported, and reporting differs between areas.</li>
     <li>Counts are not risk. There is no resident or daytime population for neighborhoods, so this page compares counts and mixes, not rates, and doesn't call any area safe or dangerous. HPD itself advises against raw comparisons between areas.</li>
     <li>Times are as recorded, and some are estimates. Offense types with many default times are left out of timing.</li>
-    <li>2.8% of offenses had no usable location and are missing from neighborhood results.</li>
+    <li>2.7% of offenses had no usable location and are missing from neighborhood results.</li>
     <li>2026 covers January to June only, and recent months may grow as late reports are added.</li>`,
 };

@@ -38,8 +38,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:.9rem;max-width:100%}
 .mapwrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin:12px 0}
 @media (max-width:760px){.mapwrap{grid-template-columns:1fr}}
-#map{height:520px;border-radius:14px;background:#0d0d10}
-@media (max-width:760px){#map{height:380px}}
+#map,#rmap{height:520px;border-radius:14px;background:#0d0d10}
+@media (max-width:760px){#map,#rmap{height:380px}}
 .leaflet-container{font:inherit;background:#0d0d10}
 .leaflet-tooltip{background:#000e;color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:.8rem;box-shadow:none}
 .leaflet-tooltip:before{display:none}
@@ -118,6 +118,13 @@ code{font-size:.85em}
 </div>
 <p class="muted">Averages for 2019–2025.</p>
 
+<h2>7. How does Houston compare with its suburbs?</h2>
+<div class="answer" id="a-region"></div>
+<div class="legend"><label>Show <select id="pick-region"><option value="V">Violent crime</option><option value="P">Property crime</option></select></label><span><span class="ramp" id="ramp3"></span> lower → higher rate per resident (each shade is a fifth of places)</span></div>
+<div class="card" style="padding:6px"><div id="rmap" role="img" aria-label="Map of Houston-area cities and counties shaded by crime rate"></div></div>
+<div class="card" style="margin-top:12px"><h3>Offenses per 1,000 residents a year, 2023–2025</h3><div class="scroll"><table id="t-region"></table></div></div>
+<p class="muted" id="n-region"></p>
+
 <h2>Ask it in plain English</h2>
 <p>The same numbers are available to Claude through an MCP server, so you can ask questions like these. These are real answers from the server, shortened.</p>
 <div class="card agent" id="agent"></div>
@@ -131,6 +138,7 @@ code{font-size:.85em}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="data.js"></script>
 <script src="areas.js"></script>
+<script src="region.js"></script>
 <script src="text.js"></script>
 <script>
 const R = RESULTS;
@@ -294,12 +302,38 @@ function charts() {
   for (const g of ["violent", "property"]) vbars("c-s-" + g, R.seasons[g].map((v, i) => ({value: v, label: MON[i], tip: `${MON[i]}: ${v} a day`})), {h: 180});
 }
 
+// ---------- region
+let rmap, rlayer;
+function regionMap() {
+  document.getElementById("ramp3").innerHTML = RAMP.map(c => `<i style="background:${c}"></i>`).join("");
+  const sel = document.getElementById("pick-region"), U = REGION.units;
+  rmap = L.map("rmap", {scrollWheelZoom: false, zoomSnap: .25});
+  rmap.attributionControl.setPrefix("").addAttribution("Boundaries: U.S. Census Bureau · Data: FBI");
+  const draw = () => {
+    const k = sel.value, vals = Object.values(U).map(u => u.rate_recent[k]).sort((a, b) => a - b);
+    const b = [1, 2, 3, 4].map(i => vals[Math.floor(i * vals.length / 5)]);
+    if (rlayer) rlayer.remove();
+    rlayer = L.geoJSON(REGION_SHAPES, {
+      style: f => ({color: "#a1a1aa", weight: 1, fillOpacity: .92, fillColor: colorFor(U[f.properties.name].rate_recent[k], b)}),
+      onEachFeature: (f, l) => { const u = U[f.properties.name];
+        l.bindTooltip(`<b>${esc(f.properties.name)}</b><br>${u.rate_recent.V} violent, ${u.rate_recent.P} property per 1,000 residents a year<br>${fmt(u.population_2025)} residents${u.small ? " (small: rates swing)" : ""}`, {sticky: true}); }
+    }).addTo(rmap);
+  };
+  sel.onchange = draw; draw(); rmap.fitBounds(rlayer.getBounds(), {padding: [4, 4]});
+  const ref = REGION.reference, chg = v => v == null ? `<span class="muted">–</span>` : `${v > 0 ? "+" : ""}${v}%`;
+  const rows = Object.entries(U).sort((a, b) => b[1].rate_recent.V - a[1].rate_recent.V);
+  document.getElementById("t-region").innerHTML = `<tr><th>Place</th><th class="n">Residents</th><th class="n">Violent</th><th class="n">Property</th><th class="n">Violent since 2019</th><th class="n">Property since 2019</th></tr>` +
+    rows.map(([n, u]) => `<tr><td>${esc(n)}${u.small ? ` <span class="muted">(small)</span>` : ""}</td><td class="n">${fmt(u.population_2025)}</td><td class="n">${u.rate_recent.V.toFixed(1)}</td><td class="n">${u.rate_recent.P.toFixed(1)}</td><td class="n">${chg(u.change_2019_2025_pct.V)}</td><td class="n">${chg(u.change_2019_2025_pct.P)}</td></tr>`).join("") +
+    ["Texas", "United States"].map(a => `<tr><td><i>${a} (2025)</i></td><td></td><td class="n"><i>${ref[a].V[2025].toFixed(1)}</i></td><td class="n"><i>${ref[a].P[2025].toFixed(1)}</i></td><td></td><td></td></tr>`).join("");
+}
+
 fill();
 map = L.map("map", {scrollWheelZoom: false, zoomSnap: .25, attributionControl: true}).setView([29.76, -95.37], 10);
 map.attributionControl.setPrefix("").addAttribution("Boundaries: City of Houston");
 pick.onchange = drawMap; drawMap(); panel(null);
 map.fitBounds(layer.getBounds(), {padding: [4, 4]});
 charts();
+regionMap();
 let lastW = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; charts(); if (selected) panel(selected); } });
 </script>
 </body>
