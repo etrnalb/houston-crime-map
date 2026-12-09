@@ -284,6 +284,12 @@ def _place_row(name, alias=False):
            "violent_per_1000_a_year": u["rate_recent"]["V"], "property_per_1000_a_year": u["rate_recent"]["P"],
            "violent_change_2019_2025_pct": u["change_2019_2025_pct"]["V"], "property_change_2019_2025_pct": u["change_2019_2025_pct"]["P"],
            "period": f"{yrs[0]}-{yrs[-1]} average"}
+    fu = REGION.parent / "followup.json"
+    if fu.exists():                                   # share of offenses cleared (solved), 2023-2025
+        cl = json.loads(fu.read_text()).get("fbi", {}).get("clearance", {}).get(name)
+        if cl:
+            row["share_cleared_pct"] = {"murder": cl["HOM"]["pct"], "robbery": cl["ROB"]["pct"], "aggravated_assault": cl["ASS"]["pct"],
+                                        "burglary": cl["BUR"]["pct"], "theft": cl["LAR"]["pct"], "motor_vehicle_theft": cl["MVT"]["pct"]}
     if u["small"]:
         row["caution"] = "Under 10,000 residents: a few offenses change the rate a lot."
     if u["kind"] == "county":

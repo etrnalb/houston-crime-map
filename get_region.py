@@ -52,16 +52,21 @@ def api_key():
 
 
 def cde(path, key, **params):
-    for attempt in range(4):
-        r = requests.get(f"{CDE}/{path}", params={**params, "API_KEY": key}, timeout=60)
-        if r.status_code == 429:
+    for attempt in range(5):
+        try:
+            r = requests.get(f"{CDE}/{path}", params={**params, "API_KEY": key}, timeout=90)
+        except requests.RequestException as e:          # timeouts and dropped connections: wait and retry
+            print(f"  retrying {path} after {type(e).__name__}", flush=True)
+            time.sleep(10 * (attempt + 1))
+            continue
+        if r.status_code == 429 or r.status_code >= 500:
             time.sleep(10 * (attempt + 1))
             continue
         if r.status_code != 200:
             raise SystemExit(f"FBI API returned {r.status_code} for {path}")   # never echo the key-bearing URL
         time.sleep(0.4)
         return r.json()
-    raise SystemExit(f"FBI API kept rate-limiting {path}")
+    raise SystemExit(f"FBI API kept failing for {path}")
 
 
 def tiger(layer, where):

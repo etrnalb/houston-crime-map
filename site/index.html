@@ -8,7 +8,7 @@
 <meta name="description" content="1.9 million offenses reported to Houston police since 2019: where, when and what, by neighborhood.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
-:root{--bg:#09090b;--card:#121215;--ink:#fafafa;--muted:#a1a1aa;--line:#26262c;--accent:#a3e635;--s1:#3987e5;--s2:#d95926;--q0:#16233a;--q1:#1d3d6b;--q2:#285fa6;--q3:#3987e5;--q4:#8fc0f7}
+:root{--bg:#09090b;--card:#121215;--ink:#fafafa;--muted:#a1a1aa;--line:#26262c;--accent:#a3e635;--s1:#3987e5;--s2:#d95926;--s3:#00a888;--q0:#16233a;--q1:#1d3d6b;--q2:#285fa6;--q3:#3987e5;--q4:#8fc0f7}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(60rem 30rem at 50% -8rem,#a3e63518,transparent 70%) no-repeat,var(--bg);color:var(--ink);font:1rem/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
@@ -125,6 +125,35 @@ code{font-size:.85em}
 <div class="card" style="margin-top:12px"><h3>Offenses per 1,000 residents a year, 2023–2025</h3><div class="scroll"><table id="t-region"></table></div></div>
 <p class="muted" id="n-region"></p>
 
+<h2>8. How often do crimes get solved?</h2>
+<div class="answer" id="a-clear"></div>
+<div class="card"><h3>Share of offenses cleared, 2023–2025</h3><div class="scroll"><table id="t-clear"></table></div></div>
+<div class="card" style="margin-top:12px"><h3>By place</h3><div class="scroll"><table id="t-clear-place"></table></div></div>
+<p class="muted" id="n-clear"></p>
+
+<h2>9. Did the 2023 catalytic converter law work?</h2>
+<div class="answer" id="a-conv"></div>
+<div class="two">
+  <div class="card"><h3>Car parts thefts per month</h3><div class="plot" id="c-parts"></div></div>
+  <div class="card"><h3>Car break-ins per month (comparison)</h3><div class="plot" id="c-breakins"></div></div>
+</div>
+<p class="muted" id="n-conv"></p>
+
+<h2>10. What happens to crime during a disaster?</h2>
+<div class="answer" id="a-dis"></div>
+<div class="card"><h3>Offenses per day during each event, compared with usual</h3><div class="scroll"><table id="t-dis"></table></div></div>
+<p class="muted" id="n-dis"></p>
+
+<h2>11. Does darkness cause robberies?</h2>
+<div class="answer" id="a-dark"></div>
+<div class="card"><h3>Change in the hours that switch between light and dark, relative to other hours</h3><div class="scroll"><table id="t-dark"></table></div></div>
+<p class="muted" id="n-dark"></p>
+
+<h2>12. How much violent crime is between people who know each other?</h2>
+<div class="answer" id="a-rel"></div>
+<div class="card"><div class="legend"><span><i class="dot" style="background:var(--s1)"></i>Family or partner</span><span><i class="dot" style="background:var(--s3)"></i>Otherwise known</span><span><i class="dot" style="background:var(--s2)"></i>Stranger</span></div><div class="plot" id="c-rel"></div></div>
+<p class="muted" id="n-rel"></p>
+
 <h2>Ask it in plain English</h2>
 <p>The same numbers are available to Claude through an MCP server, so you can ask questions like these. These are real answers from the server, shortened.</p>
 <div class="card agent" id="agent"></div>
@@ -139,6 +168,7 @@ code{font-size:.85em}
 <script src="data.js"></script>
 <script src="areas.js"></script>
 <script src="region.js"></script>
+<script src="followup.js"></script>
 <script src="text.js"></script>
 <script>
 const R = RESULTS;
@@ -327,6 +357,60 @@ function regionMap() {
     ["Texas", "United States"].map(a => `<tr><td><i>${a} (2025)</i></td><td></td><td class="n"><i>${ref[a].V[2025].toFixed(1)}</i></td><td class="n"><i>${ref[a].P[2025].toFixed(1)}</i></td><td></td><td></td></tr>`).join("");
 }
 
+// ---------- follow-up questions 8-12
+function marked(id, rows, key, mark) {
+  vbars(id, rows.map(r => ({value: r[key], label: r.month.endsWith("-01") && (+r.month.slice(0, 4)) % 2 === 1 ? r.month.slice(0, 4) : "",
+    tip: `${r.month}: ${fmt(r[key])}`, color: r.month >= mark ? "var(--s2)" : "var(--s1)"})), {aria: key + " per month"});
+}
+function stack100(id, rows) {
+  const el = document.getElementById(id), W = Math.max(280, el.clientWidth), row = 30, lw = Math.min(250, W * .46), cols = ["var(--s1)", "var(--s3)", "var(--s2)"];
+  let s = `<svg viewBox="0 0 ${W} ${row * rows.length + 4}" role="img" aria-label="Victim-offender relationships">`;
+  rows.forEach((r, i) => {
+    const y = i * row + 4; let x = lw;
+    s += `<text x="${lw - 8}" y="${y + 16}" text-anchor="end" style="fill:var(--ink);font-size:${W < 500 ? 10 : 12}px">${esc(r.label)}</text>`;
+    r.parts.forEach((v, j) => {
+      const w = (W - lw) * v / 100;
+      s += `<rect x="${x + (j ? 1 : 0)}" y="${y + 4}" width="${Math.max(0, w - (j ? 1 : 0))}" height="18" rx="3" fill="${cols[j]}"/>`;
+      if (w > 34) s += `<text x="${x + w / 2}" y="${y + 17}" text-anchor="middle" style="fill:#09090b;font-size:11px;font-weight:700">${Math.round(v)}%</text>`;
+      x += w;
+    });
+    s += `<rect x="0" y="${y}" width="${W}" height="${row}" fill="transparent" data-tip="${esc(r.label)}: family or partner ${r.parts[0]}%, otherwise known ${r.parts[1]}%, stranger ${r.parts[2]}% (${r.unknown}% unknown, left out)"/>`;
+  });
+  el.innerHTML = s + "</svg>"; wire(el);
+}
+function followups() {
+  const F = FOLLOW, pct = v => v == null ? `<span class="muted">–</span>` : `${v > 0 ? "+" : ""}${v}%`;
+  // 9
+  const conv = F.converters.monthly.filter(m => m.month >= "2019-01" && m.month <= "2025-12");
+  marked("c-parts", conv, "parts", "2023-07"); marked("c-breakins", conv, "break_ins", "2023-07");
+  // 10
+  const GL = {all: "All offenses", violent: "Violent", burglary: "Burglary", theft: "Theft", car_break_ins: "Car break-ins"};
+  document.getElementById("t-dis").innerHTML = `<tr><th>Event</th>${Object.values(GL).map(g => `<th class="n">${g}</th>`).join("")}</tr>` +
+    F.disasters.map(e => `<tr><td>${esc(e.event)}<br><span class="muted">${e.start.slice(5).replace("-", "/")}–${e.end.slice(5).replace("-", "/")} ${e.start.slice(0, 4)}</span></td>` +
+      Object.keys(GL).map(g => { const x = e.groups[g]; return `<td class="n">${x.verdict === "no clear change" ? `<span class="muted">${pct(x.vs_usual_pct)}</span>` : `<b>${pct(x.vs_usual_pct)}</b>`}</td>`; }).join("") + `</tr>`).join("");
+  // 11
+  const DL = {robbery: "Robbery", aggravated_assault: "Aggravated assault", car_break_ins: "Car break-ins"};
+  document.getElementById("t-dark").innerHTML = `<tr><th>Offense</th><th>Clock change</th><th>Hours that change</th><th class="n">Change</th><th class="n">95% interval</th></tr>` +
+    Object.entries(F.darkness).map(([k, v]) => { const [season, ...rest] = k.split("_"), crime = DL[rest.join("_")];
+      return `<tr><td>${crime}</td><td>${season === "fall" ? "November: evenings get dark" : "March: evenings get light"}</td><td>${hr(v.treated_hours[0])}–${hr(v.treated_hours.at(-1) + 1)}</td><td class="n"><b>${pct(Math.round((v.ratio - 1) * 1000) / 10)}</b></td><td class="n">${pct(Math.round((v.low - 1) * 1000) / 10)} to ${pct(Math.round((v.high - 1) * 1000) / 10)}</td></tr>`; }).join("");
+  // 8, 12 need the FBI download
+  if (!F.fbi) return;
+  const B = F.fbi, L = B.labels, codes = ["HOM", "RPE", "ROB", "ASS", "BUR", "LAR", "MVT"], c = v => v == null ? `<span class="muted">–</span>` : `${Math.round(v)}%`;
+  document.getElementById("t-clear").innerHTML = `<tr><th>Offense</th><th class="n">Houston</th><th class="n">Suburbs and counties</th><th class="n">Texas</th></tr>` +
+    codes.map(k => `<tr><td>${L[k]}</td><td class="n">${c(B.clearance.Houston[k].pct)}</td><td class="n">${c(B.clearance_suburbs[k].pct)}</td><td class="n">${c(B.clearance_texas[k])}</td></tr>`).join("");
+  const places = Object.entries(B.clearance).sort((a, b) => (b[1].ROB.offenses + b[1].ASS.offenses) - (a[1].ROB.offenses + a[1].ASS.offenses));
+  document.getElementById("t-clear-place").innerHTML = `<tr><th>Place</th>${["ROB", "ASS", "BUR", "LAR", "MVT"].map(k => `<th class="n">${L[k]}</th>`).join("")}</tr>` +
+    places.map(([n, r]) => `<tr><td>${esc(n)}</td>${["ROB", "ASS", "BUR", "LAR", "MVT"].map(k => `<td class="n">${c(r[k].pct)}</td>`).join("")}</tr>`).join("");
+  const rows = [];
+  for (const [area, v] of Object.entries(B.relationships)) for (const code of ["09A", "11A", "120", "13A"]) {
+    const x = v[code]; if (!x || x.stranger_pct_of_known == null) continue;
+    const narrow = document.getElementById("c-rel").clientWidth < 500, SH = {"09A": "Murder", "11A": "Rape", "120": "Robbery", "13A": "Assault"};
+    rows.push({label: narrow ? `${SH[code]}, ${area === "Houston" ? "Houston" : "region"}` : `${L[code]}, ${area === "Houston" ? "Houston" : "rest of region"}`, parts: [x["family or partner_pct_of_known"], x["otherwise known_pct_of_known"], x.stranger_pct_of_known], unknown: x.unknown_pct});
+  }
+  rows.sort((a, b) => a.label.localeCompare(b.label));
+  stack100("c-rel", rows);
+}
+
 fill();
 map = L.map("map", {scrollWheelZoom: false, zoomSnap: .25, attributionControl: true}).setView([29.76, -95.37], 10);
 map.attributionControl.setPrefix("").addAttribution("Boundaries: City of Houston");
@@ -334,7 +418,8 @@ pick.onchange = drawMap; drawMap(); panel(null);
 map.fitBounds(layer.getBounds(), {padding: [4, 4]});
 charts();
 regionMap();
-let lastW = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; charts(); if (selected) panel(selected); } });
+followups();
+let lastW = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; charts(); followups(); if (selected) panel(selected); } });
 </script>
 </body>
 </html>

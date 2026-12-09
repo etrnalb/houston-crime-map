@@ -12,6 +12,9 @@ Headlines:
 - Half of all offenses happen on 3.5% of street blocks.
 - Violent crime peaks from 8 to 11 pm, on Sundays and Saturdays; 45% happens at a home.
 - Per resident, Houston's violent crime rate is three times the Texas rate; most suburbs are at or below it.
+- Darker evenings bring more robberies: +20% when the clocks go back, −33% when they go forward.
+- Burglary rose about 50% during each of three disasters (Uri, the 2024 derecho, Beryl).
+- Houston police solve 69% of murders but 16% of robberies and about 5% of burglaries and thefts.
 
 ## Ask it in plain English
 
@@ -51,6 +54,8 @@ claude mcp add houston-crime -- "$PWD/.venv/bin/python" "$PWD/server.py"
 .venv/bin/python get_region.py   # FBI data and Census boundaries; needs a free key from
                                  # https://api.data.gov/signup/ in .env as FBI_API_KEY
 .venv/bin/python region.py       # results/region.json and site/region.js
+.venv/bin/python get_followup.py # FBI clearances and victim-offender relationships
+.venv/bin/python followup.py     # questions 8-12: results/followup.json
 .venv/bin/python export.py       # site/data.js and site/areas.js
 .venv/bin/python -m pytest -q tests
 ```

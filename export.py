@@ -17,4 +17,8 @@ for f in json.loads((ROOT / "data" / "super_neighborhoods.geojson").read_text())
     feats.append({"type": "Feature", "properties": {"name": fix.get(name, name)}, "geometry": mapping(g)})
 areas = {"type": "FeatureCollection", "features": feats}
 (ROOT / "site" / "areas.js").write_text("const AREAS = " + json.dumps(areas, separators=(",", ":")) + ";\n")
-print("wrote site/data.js and site/areas.js")
+fu = ROOT / "results" / "followup.json"
+if fu.exists():
+    f = json.loads(fu.read_text())
+    (ROOT / "site" / "followup.js").write_text("const FOLLOW = " + json.dumps(f, separators=(",", ":")) + ";\n")
+print("wrote site/data.js, site/areas.js and site/followup.js")

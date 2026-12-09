@@ -26,6 +26,21 @@ Page: https://etrnalb.github.io/houston-crime-map/
    0.9, Pearland 1.0. Unincorporated Harris County 4.5, up 7% since 2019 while Houston fell 18%. Humble (9.2) and
    Webster (5.0) are small cities with large commercial areas.
 
+8. **How often are crimes solved?** (FBI clearances, 2023–2025.) Houston: murder 69% (Texas 63%), rape 23%, robbery
+   16% (suburbs 28%, Texas 25%), aggravated assault 32% (suburbs 58%, Texas 41%), burglary 6%, theft 4%, motor
+   vehicle theft 6%.
+9. **Catalytic converter law (SB 224, 1 July 2023): can't be separated from the existing trend.** Car parts thefts
+   fell 29% in the 12 months after against 4% for car break-ins (−26% relative, past the 25% bar), but the same
+   relative drop (−28%) happened in the six months before the law.
+10. **Disasters: burglary rises.** Burglaries per day against the usual pattern: Uri +49%, derecho +58%, Beryl +55%.
+    During Uri everything else fell (theft −38%, car break-ins −42%, violent −24%); the derecho and Beryl showed
+    no other clear change.
+11. **Darkness raises robberies.** End of daylight saving (5–7 pm turns dark): robbery +20% (95% interval +0.6% to
+    +44%), aggravated assault +24%, car break-ins +10%. Start (7–8 pm turns light): robbery −33%, assault −16%,
+    car break-ins −15%. All six tests in the predicted direction with intervals excluding zero.
+12. **Victims and offenders.** Where the relationship is known, Houston victims knew the offender in 58% of murders,
+    69% of rapes, 55% of aggravated assaults and 9% of robberies; elsewhere in the region 75%, 95%, 83% and 39%.
+
 ## Checks
 
 - Yearly files don't overlap (no offense is dated outside its file's year); 21 exact duplicate rows dropped.
@@ -46,5 +61,11 @@ Page: https://etrnalb.github.io/houston-crime-map/
   reporting can't be checked the same way; they are added to the sheriff as planned.
 - **The map has no basemap.** The free basemap provider now needs an API key; the neighborhood shapes are drawn
   on their own.
+- **Question 9's pre-trend rule** compares the 6 months before the law with the 6 months before that, as planned.
+  These are different seasons; the same comparison a year apart (first halves of 2022 and 2023) shows an even
+  larger earlier drop (−52% relative), so the verdict doesn't depend on it.
+- **Question 12 is shown by crime type**, not as one overall share: relationships are counted per victim–offender
+  pair, which over-weights robberies with several offenders.
+- **FBI download:** made it retry timeouts and resume after one run failed on a timeout.
 - **The latest months aren't treated as a trend.** The first half of 2026 is 18% below the first half of 2025,
   but late reports may still be added.
