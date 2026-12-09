@@ -1,0 +1,64 @@
+# Houston crime map: plan
+
+Written 9 December 2026, before any analysis. Checked so far: one year's file (2026), to learn the fields
+and data quirks below. Any change made after seeing results will be listed in FINDINGS.md.
+
+## Data
+
+- **Offenses:** Houston Police Department NIBRS public files, one CSV per year, 2019 to 2026
+  ([source](https://www.houstontx.gov/police/cs/monthly-crime-data-by-street-and-police-beat)). Fields:
+  offense type, date, hour, beat, premise, street number and name, ZIP, map coordinates. Each row is an
+  offense with a count; counts are summed. The 2026 file ends 30 June 2026 (HPD publishes with a lag).
+- **Areas:** the City of Houston's 88 super neighborhoods (named areas like Midtown or Downtown) and ZIP codes.
+  Offenses are placed in super neighborhoods by their coordinates.
+- **Scope:** offenses recorded by HPD, which polices the City of Houston. Unincorporated Harris County
+  (Sheriff's Office) publishes no incident data.
+
+## Groups
+
+- **Violent:** murder (09A), rape and other sexual assault (11A–11D), robbery (120), aggravated assault (13A).
+  This follows the FBI's violent-crime definition.
+- **Property:** burglary (220), all theft (23A–23H), motor vehicle theft (240), arson (200), vandalism (290).
+- **Other:** everything else (simple assault, intimidation, drugs, fraud, trespass…), reported but not grouped.
+
+## Questions
+
+1. **Is crime in Houston rising or falling?** Offenses per month, 2019 to June 2026, for violent and property
+   crime and the five most common offenses. Report the change from 2019 to 2025 (full years).
+2. **How concentrated is it?** Share of all offenses in the top 10% of super neighborhoods, and in the top 5%
+   of street blocks (hundred-block of street number plus street name; blocks are never named or mapped).
+3. **When is it highest?** Hour × weekday for each group, citywide and per super neighborhood. Report each
+   group's peak hour and peak day, and the riskiest 3-hour window.
+   **Rule for unknown times:** HPD records some offenses at midnight or noon when the true time is unknown.
+   For each offense type, if the share at hour 0 is more than twice the average of hours 23 and 1, that type is
+   left out of all timing results, and the page says which types were left out. Same rule for hour 12, compared
+   with hours 11 and 13.
+4. **What is most common where?** For each super neighborhood, its top offenses and each offense type's
+   location quotient: its share of the area's offenses divided by its share citywide. Report types with a
+   quotient of 2 or more and at least 50 offenses in 2023–2025.
+5. **Where does it happen?** Top premises (residence, parking lot, street, store…) for each group.
+6. **Does it change with the seasons?** Offenses per day by month of year, 2019–2025, for each group.
+
+Unless stated, area results use 2023–2025 (three recent full years).
+
+## The map
+
+Super neighborhoods shaded by offenses in 2023–2025, filterable by group and offense type. Individual incidents
+are never shown, because the coordinates and street numbers can point at a home.
+
+## The agent
+
+An MCP server answering plain-English questions with numbers ("when are car break-ins worst in Midtown?",
+"what's most common in 77002?"). It reads only the aggregated results, never the raw incidents, and states
+the period and the limits with each answer.
+
+## Limits to state
+
+- Reported crime only. Many offenses (especially theft and sexual assault) are under-reported, and reporting
+  rates differ by area and by crime.
+- **Counts are not risk.** No resident or daytime population is available for super neighborhoods, so areas are
+  compared by count and by mix, not by rate. Areas with stores, offices, nightlife or highways draw many
+  visitors and show more offenses. HPD itself advises against raw comparisons between areas. The page won't call
+  any area "dangerous".
+- Times are when the offense occurred as recorded; some are estimates.
+- 2026 covers January to June only.
