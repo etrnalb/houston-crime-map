@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Houston crime map · Brandon Guevara Mayorga</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="1.9 million offenses reported to Houston police since 2019: where, when and what, by neighborhood.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<style>
+:root{--bg:#09090b;--card:#121215;--ink:#fafafa;--muted:#a1a1aa;--line:#26262c;--accent:#a3e635;--s1:#3987e5;--s2:#d95926;--q0:#16233a;--q1:#1d3d6b;--q2:#285fa6;--q3:#3987e5;--q4:#8fc0f7}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(60rem 30rem at 50% -8rem,#a3e63518,transparent 70%) no-repeat,var(--bg);color:var(--ink);font:1rem/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+a{color:var(--accent);font-weight:600;text-decoration:none}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;letter-spacing:-.04em;margin:0 0 16px}
+h2{font-size:1.5rem;letter-spacing:-.025em;margin:56px 0 8px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 12px}
+ul{padding-left:20px}
+li{margin-bottom:8px}
+.muted{color:var(--muted);font-size:.9rem}
+.card{background:linear-gradient(#ffffff08,transparent),var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:20px 0}
+.tiles b{display:block;font-size:1.9rem;line-height:1.2;margin-bottom:4px}
+.answer{border-left:3px solid var(--accent);padding:2px 0 2px 14px;margin:12px 0 16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:12px 0;align-items:start}
+.plot{position:relative}
+.tip{position:absolute;pointer-events:none;background:#000e;border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:.8rem;line-height:1.4;white-space:nowrap;display:none;z-index:3;transform:translate(-50%,-100%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin:4px 0 8px;align-items:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.plot svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.plot svg text{fill:var(--muted);font-size:11px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:.9rem;max-width:100%}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin:12px 0}
+@media (max-width:760px){.mapwrap{grid-template-columns:1fr}}
+#map{height:520px;border-radius:14px;background:#0d0d10}
+@media (max-width:760px){#map{height:380px}}
+.leaflet-container{font:inherit;background:#0d0d10}
+.leaflet-tooltip{background:#000e;color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:.8rem;box-shadow:none}
+.leaflet-tooltip:before{display:none}
+.leaflet-control-attribution{background:#000a!important;color:var(--muted)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--muted)!important;font-weight:400}
+.ramp{display:inline-flex;gap:2px;vertical-align:middle}
+.ramp i{width:22px;height:10px;display:block}
+.ramp i:first-child{border-radius:3px 0 0 3px}.ramp i:last-child{border-radius:0 3px 3px 0}
+#panel h3{font-size:1.15rem;margin-bottom:2px}
+#panel .big{font-size:1.6rem;font-weight:700;line-height:1.2}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kv div{font-size:.8rem;color:var(--muted)}.kv b{display:block;font-size:1.1rem;color:var(--ink)}
+.heat td{padding:0;border:0}
+.agent{font-size:.88rem;line-height:1.5}
+.agent .q{color:var(--accent);font-weight:600;margin-top:10px}
+.agent .q:first-child{margin-top:0}
+code{font-size:.85em}
+</style>
+</head>
+<body>
+<main>
+<p><a href="../">← Brandon Guevara Mayorga</a></p>
+<h1>Houston crime map</h1>
+<p id="intro"></p>
+<div class="tiles" id="tiles"></div>
+<p class="muted">Offenses reported to the Houston Police Department (City of Houston only). Reported crime is not all crime, and a count is not a risk: areas with stores, offices, nightlife and highways draw many visitors. No incident or address is shown.</p>
+
+<h2>The map</h2>
+<p class="muted">Offenses in each of Houston's 88 super neighborhoods, 2023–2025. Choose a crime, then tap a neighborhood.</p>
+<div class="legend"><label>Crime <select id="pick"></select></label><span><span class="ramp" id="ramp"></span> <span id="rampl"></span></span></div>
+<div class="mapwrap">
+  <div class="card" style="padding:6px"><div id="map" role="img" aria-label="Map of Houston super neighborhoods shaded by offenses"></div></div>
+  <div class="card" id="panel"></div>
+</div>
+
+<h2>1. Is crime in Houston rising or falling?</h2>
+<div class="answer" id="a-trend"></div>
+<div class="two">
+  <div class="card"><h3>Violent offenses per month</h3><div class="plot" id="c-violent"></div></div>
+  <div class="card"><h3>Property offenses per month</h3><div class="plot" id="c-property"></div></div>
+</div>
+<div class="card"><h3>Change from 2019 to 2025</h3><div class="scroll"><table id="t-change"></table></div></div>
+<p class="muted" id="n-trend"></p>
+
+<h2>2. How concentrated is it?</h2>
+<div class="answer" id="a-conc"></div>
+<div class="card"><h3>Neighborhoods with the most offenses, 2023–2025</h3><div class="plot" id="c-areas"></div></div>
+<p class="muted" id="n-conc"></p>
+
+<h2>3. When is it highest?</h2>
+<div class="answer" id="a-when"></div>
+<div class="card">
+  <div class="legend"><label>Show <select id="pick-when"><option value="all">All offenses</option><option value="violent">Violent</option><option value="property">Property</option></select></label><span>Fewer <span class="ramp" id="ramp2"></span> more</span></div>
+  <div class="plot scroll" id="c-heat"></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Busiest three hours, by offense</h3><div class="scroll"><table id="t-when"></table></div></div>
+<p class="muted" id="n-when"></p>
+
+<h2>4. What is most common where?</h2>
+<div class="answer" id="a-where"></div>
+<div class="card"><h3>Offenses most over-represented in a neighborhood</h3><div class="scroll"><table id="t-lq"></table></div></div>
+<p class="muted" id="n-where"></p>
+
+<h2>5. Where does it happen?</h2>
+<div class="answer" id="a-prem"></div>
+<div class="two">
+  <div class="card"><h3>Violent offenses, by type of place</h3><div class="plot" id="c-prem-violent"></div></div>
+  <div class="card"><h3>Property offenses, by type of place</h3><div class="plot" id="c-prem-property"></div></div>
+</div>
+
+<h2>6. Does it change with the seasons?</h2>
+<div class="answer" id="a-season"></div>
+<div class="two">
+  <div class="card"><h3>Violent offenses per day, by month</h3><div class="plot" id="c-s-violent"></div></div>
+  <div class="card"><h3>Property offenses per day, by month</h3><div class="plot" id="c-s-property"></div></div>
+</div>
+<p class="muted">Averages for 2019–2025.</p>
+
+<h2>Ask it in plain English</h2>
+<p>The same numbers are available to Claude through an MCP server, so you can ask questions like these. These are real answers from the server, shortened.</p>
+<div class="card agent" id="agent"></div>
+
+<h2>Method and limits</h2>
+<ul id="limits"></ul>
+<p class="muted">Data: <a href="https://www.houstontx.gov/police/cs/monthly-crime-data-by-street-and-police-beat">Houston Police Department NIBRS public data</a> and the City of Houston's super neighborhood boundaries. Questions and rules were written before the analysis (<a href="https://github.com/etrnalb/houston-crime-map/blob/main/PLAN.md">PLAN.md</a>); changes made afterwards are listed in <a href="https://github.com/etrnalb/houston-crime-map/blob/main/FINDINGS.md">FINDINGS.md</a>.</p>
+<p><a href="https://github.com/etrnalb/houston-crime-map">View code ↗</a></p>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="data.js"></script>
+<script src="areas.js"></script>
+<script src="text.js"></script>
+<script>
+const R = RESULTS;
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const RAMP = ["var(--q0)", "var(--q1)", "var(--q2)", "var(--q3)", "var(--q4)"];
+const RAMPHEX = ["#16233a", "#1d3d6b", "#285fa6", "#3987e5", "#8fc0f7"];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const hr = h => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+const NICE = {"Theft from motor vehicle": "Car break-ins", "Motor vehicle theft": "Car theft", "Theft of motor vehicle parts or accessory": "Car parts theft (e.g. catalytic converters)",
+  "Destruction, damage, vandalism": "Vandalism", "Burglary, Breaking and Entering": "Burglary", "All other larceny": "Other theft", "All other offenses": "All other offenses",
+  "Residence, Home (Includes Apartment)": "Home or apartment", "Highway, Road, Street, Alley": "Street or road", "Parking Lot, Garage": "Parking lot or garage",
+  "Department, Discount Store": "Department or discount store", "Convenience Store": "Convenience store", "Restaurant": "Restaurant", "Other, Unknown": "Other or unknown",
+  "Hotel, Motel, ETC": "Hotel or motel", "Commercial, Office Building": "Office building", "Grocery, Supermarket": "Grocery store", "Bar, Nightclub": "Bar or nightclub",
+  "Specialty Store (TV, Fur, Etc)": "Specialty store", "Service, Gas Station": "Gas station", "Drug Store, Doctors Office, Hospital": "Drug store, doctor's office or hospital",
+  "Driving under the influence": "Driving under the influence", "Drug, narcotic violations": "Drug offenses", "Trespass of real property": "Trespassing", "Weapon law violations": "Weapon offenses"};
+const nice = s => NICE[s] || s;
+function niceStep(max, n = 4) { const raw = max / n || 1, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].find(m => m * p >= raw) * p; }
+const niceTop = v => { const s = niceStep(v); return Math.ceil(v / s) * s; };
+
+function wire(plot) {
+  const tip = document.createElement("div"); tip.className = "tip"; plot.appendChild(tip);
+  plot.querySelectorAll("[data-tip]").forEach(t => {
+    const show = () => {
+      const r = t.getBoundingClientRect(), p = plot.getBoundingClientRect();
+      tip.innerHTML = t.dataset.tip; tip.style.display = "block";
+      const x = Math.min(Math.max(r.left + r.width / 2 - p.left + plot.scrollLeft, tip.offsetWidth / 2), plot.scrollWidth - tip.offsetWidth / 2);
+      tip.style.left = x + "px"; tip.style.top = (Math.max(tip.offsetHeight, r.top - p.top) - 4) + "px";
+    };
+    t.addEventListener("pointerenter", show); t.addEventListener("pointerdown", show);
+    t.addEventListener("pointerleave", () => tip.style.display = "none");
+  });
+}
+function vbars(id, items, o = {}) {
+  const el = document.getElementById(id), W = Math.max(260, el.clientWidth), H = o.h || 200;
+  const m = {l: 44, r: 8, t: 10, b: 22};
+  const top = niceTop(Math.max(...items.map(i => i.value))), step = niceStep(top), bw = (W - m.l - m.r) / items.length, gap = items.length > 30 ? 1 : 3;
+  const y = v => m.t + (1 - v / top) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "")}">`;
+  for (let v = 0; v <= top + 1e-9; v += step) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  items.forEach((it, i) => {
+    const x = m.l + i * bw, h = Math.max(0, y(0) - y(it.value));
+    s += `<rect x="${x + gap / 2}" y="${y(0) - h}" width="${Math.max(1, bw - gap)}" height="${h}" rx="${bw > 12 ? 3 : 1}" fill="${it.color || "var(--s1)"}"/>`;
+    if (it.label) s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(it.label)}</text>`;
+    s += `<rect x="${x}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+  });
+  el.innerHTML = s + "</svg>"; wire(el);
+}
+function hbars(id, items) {
+  const el = document.getElementById(id), W = Math.max(260, el.clientWidth), row = 26, lw = Math.min(200, W * .45), pad = 60;
+  const max = Math.max(...items.map(i => i.value));
+  let s = `<svg viewBox="0 0 ${W} ${row * items.length + 4}" role="img">`;
+  items.forEach((it, i) => {
+    const y = i * row + 4, w = Math.max(2, it.value / max * (W - lw - pad));
+    s += `<text x="${lw - 8}" y="${y + 14}" text-anchor="end" style="fill:var(--ink);font-size:12px">${esc(it.label.length > 30 ? it.label.slice(0, 29) + "…" : it.label)}</text>`;
+    s += `<rect x="${lw}" y="${y + 3}" width="${w}" height="15" rx="4" fill="var(--s1)"/>`;
+    s += `<text x="${lw + w + 6}" y="${y + 14}" style="fill:var(--ink);font-size:12px">${esc(it.text)}</text>`;
+    s += `<rect x="0" y="${y}" width="${W}" height="${row}" fill="transparent" data-tip="${esc(it.tip)}"/>`;
+  });
+  el.innerHTML = s + "</svg>"; wire(el);
+}
+// hour x weekday heatmap; quintile colours
+function heat(el, grid, label) {
+  const flat = grid.flat(), sorted = [...flat].sort((a, b) => a - b), total = flat.reduce((a, b) => a + b, 0);
+  const q = v => { let k = 0; for (let i = 1; i < 5; i++) if (v >= sorted[Math.floor(i * sorted.length / 5)]) k = i; return k; };
+  const W = Math.max(520, el.clientWidth), lw = 34, cw = (W - lw) / 24, ch = Math.min(26, cw * 1.1), H = ch * 7 + 20;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} by hour and weekday">`;
+  grid.forEach((row, d) => {
+    s += `<text x="${lw - 6}" y="${d * ch + ch / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
+    row.forEach((v, h) => {
+      s += `<rect x="${lw + h * cw + 1}" y="${d * ch + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="${RAMP[q(v)]}" data-tip="${DAYS[d]} ${hr(h)}–${hr((h + 1) % 24)}: ${fmt(v)} (${(100 * v / total).toFixed(2)}% of the week)"/>`;
+    });
+  });
+  for (let h = 0; h < 24; h += 3) s += `<text x="${lw + h * cw + cw / 2}" y="${H - 4}" text-anchor="middle">${hr(h)}</text>`;
+  el.innerHTML = s + "</svg>"; wire(el);
+}
+
+function fill() {
+  for (const [id, html] of Object.entries(TEXT)) { const e = document.getElementById(id); if (e) e.innerHTML = html; }
+  document.getElementById("ramp").innerHTML = document.getElementById("ramp2").innerHTML = RAMP.map(c => `<i style="background:${c}"></i>`).join("");
+}
+
+// ---------- map
+let map, layer, selected = null;
+const pick = document.getElementById("pick");
+pick.innerHTML = `<option value="all">All offenses</option><option value="violent">Violent crime</option><option value="property">Property crime</option>` +
+  R.map_types.map(t => `<option value="${t.code}">${esc(nice(t.offense))}</option>`).join("");
+const pickName = () => pick.options[pick.selectedIndex].text;
+function breaks(key) {
+  const v = Object.values(R.map_counts).map(c => c[key] || 0).sort((a, b) => a - b);
+  return [1, 2, 3, 4].map(i => v[Math.floor(i * v.length / 5)]);
+}
+function colorFor(n, b) { let k = 0; b.forEach((x, i) => { if (n >= x) k = i + 1; }); return RAMPHEX[k]; }
+function drawMap() {
+  const key = pick.value, b = breaks(key);
+  document.getElementById("rampl").textContent = `fewer → more (each shade is a fifth of neighborhoods)`;
+  if (layer) layer.remove();
+  layer = L.geoJSON(AREAS, {
+    style: f => ({color: f.properties.name === selected ? "#a3e635" : "#3f3f46", weight: f.properties.name === selected ? 3 : .8, fillOpacity: .92,
+                  fillColor: colorFor((R.map_counts[f.properties.name] || {})[key] || 0, b)}),
+    onEachFeature: (f, l) => {
+      const n = (R.map_counts[f.properties.name] || {})[key] || 0;
+      l.bindTooltip(`<b>${esc(f.properties.name)}</b><br>${fmt(n)} ${esc(pickName().toLowerCase())}, 2023–2025`, {sticky: true});
+      l.on("click", () => { selected = f.properties.name; drawMap(); panel(selected); });
+    }
+  }).addTo(map);
+}
+function panel(name) {
+  const el = document.getElementById("panel"), a = R.areas[name];
+  if (!a) { el.innerHTML = `<h3>Houston</h3><p class="muted">Tap a neighborhood on the map to see what is most common there and when.</p>` + cityPanel(); return; }
+  const g = a.groups_recent, t = a.timing.all;
+  el.innerHTML = `<h3>${esc(name)}</h3><p class="muted" style="margin:0">2023–2025</p>
+    <div class="kv"><div><b>${fmt(a.total_recent)}</b>offenses</div><div><b>${fmt(g.violent || 0)}</b>violent</div><div><b>${fmt(g.property || 0)}</b>property</div></div>
+    <p style="margin:0 0 4px"><b>Most common</b></p>
+    <table>${a.top_offenses.slice(0, 5).map(o => `<tr><td>${esc(nice(o.offense))}</td><td class="n">${fmt(o.count)}</td></tr>`).join("")}</table>
+    ${a.over_represented.length ? `<p style="margin:12px 0 4px"><b>More common here than citywide</b></p><p class="muted" style="margin:0">${a.over_represented.slice(0, 3).map(o => `${esc(nice(o.offense))} (${o.quotient}×)`).join(", ")}</p>` : ""}
+    ${t ? `<p style="margin:12px 0 4px"><b>Busiest time</b></p><p class="muted" style="margin:0">${hr(t.window_start)} to ${hr((t.window_start + 3) % 24)}; busiest day ${t.peak_day}</p><div class="plot" id="p-heat" style="margin-top:8px"></div>` : ""}`;
+  if (t) heatSmall(document.getElementById("p-heat"), t.grid);
+}
+function cityPanel() {
+  const top = R.map_types.map(t => [t.offense, Object.values(R.map_counts).reduce((s, c) => s + (c[t.code] || 0), 0)]).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  return `<p style="margin:0 0 4px"><b>Most common citywide, 2023–2025</b></p><table>${top.map(([o, n]) => `<tr><td>${esc(nice(o))}</td><td class="n">${fmt(n)}</td></tr>`).join("")}</table>`;
+}
+function heatSmall(el, grid) {
+  const flat = grid.flat(), sorted = [...flat].sort((a, b) => a - b);
+  const q = v => { let k = 0; for (let i = 1; i < 5; i++) if (v >= sorted[Math.floor(i * sorted.length / 5)]) k = i; return k; };
+  const W = Math.max(240, el.clientWidth), lw = 28, cw = (W - lw) / 24, ch = Math.min(14, cw), H = ch * 7 + 16;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Offenses by hour and weekday">`;
+  grid.forEach((row, d) => {
+    s += `<text x="${lw - 4}" y="${d * ch + ch - 3}" text-anchor="end" style="font-size:9px">${DAYS[d]}</text>`;
+    row.forEach((v, h) => { s += `<rect x="${lw + h * cw + .5}" y="${d * ch + .5}" width="${cw - 1}" height="${ch - 1}" rx="2" fill="${RAMP[q(v)]}" data-tip="${DAYS[d]} ${hr(h)}: ${fmt(v)}"/>`; });
+  });
+  [0, 6, 12, 18].forEach(h => s += `<text x="${lw + h * cw}" y="${H - 3}" style="font-size:9px">${hr(h)}</text>`);
+  el.innerHTML = s + "</svg>"; wire(el);
+}
+
+function charts() {
+  // 1. trend
+  for (const g of ["violent", "property"]) vbars("c-" + g, R.monthly.map(m => ({value: m[g], label: m.month.endsWith("-01") && (+m.month.slice(0, 4)) % 2 === 1 ? m.month.slice(0, 4) : "",
+    tip: `${m.month}: ${fmt(m[g])}`})), {aria: g + " offenses per month"});
+  const ch = R.change_2019_2025_pct, Y = R.yearly;
+  const rows = [["all", "All offenses"], ["violent", "Violent"], ["property", "Property"], ...R.top5.map(t => [t.code, nice(t.offense)])];
+  document.getElementById("t-change").innerHTML = `<tr><th>Offense</th><th class="n">2019</th><th class="n">2025</th><th class="n">Change</th></tr>` +
+    rows.map(([k, l]) => `<tr><td>${esc(l)}</td><td class="n">${fmt(Y[2019][k])}</td><td class="n">${fmt(Y[2025][k])}</td><td class="n">${ch[k] > 0 ? "+" : ""}${ch[k]}%</td></tr>`).join("");
+  // 2. concentration
+  hbars("c-areas", R.concentration.top_areas.map(a => ({label: a.area, value: a.count, text: fmt(a.count), tip: `${a.area}: ${fmt(a.count)} offenses`})));
+  // 3. timing
+  const w = document.getElementById("pick-when"), hm = () => heat(document.getElementById("c-heat"), R.timing[w.value].grid, w.options[w.selectedIndex].text);
+  w.onchange = hm; hm();
+  document.getElementById("t-when").innerHTML = `<tr><th>Offense</th><th>Busiest 3 hours</th><th class="n">Share of the day</th><th>Busiest day</th></tr>` +
+    Object.entries(R.timing_by_offense).sort((a, b) => b[1].window_share_pct - a[1].window_share_pct).slice(0, 12)
+      .map(([o, t]) => `<tr><td>${esc(nice(o))}</td><td>${hr(t.window_start)} to ${hr((t.window_start + 3) % 24)}</td><td class="n">${t.window_share_pct}%</td><td>${t.peak_day}</td></tr>`).join("");
+  // 4. over-represented
+  const lq = Object.entries(R.areas).flatMap(([a, p]) => p.over_represented.map(o => ({area: a, ...o}))).sort((x, y) => y.quotient - x.quotient);
+  document.getElementById("t-lq").innerHTML = `<tr><th>Neighborhood</th><th>Offense</th><th class="n">Times its city share</th><th class="n">Count</th></tr>` +
+    lq.slice(0, 12).map(o => `<tr><td>${esc(o.area)}</td><td>${esc(nice(o.offense))}${ENFORCEMENT.includes(o.code) ? ` <span class="muted">(police-initiated)</span>` : ""}</td><td class="n">${o.quotient}×</td><td class="n">${fmt(o.count)}</td></tr>`).join("");
+  // 5. premises
+  for (const g of ["violent", "property"]) hbars("c-prem-" + g, R.premises[g].slice(0, 6).map(p => ({label: nice(p.premise), value: p.pct, text: p.pct + "%", tip: `${nice(p.premise)}: ${fmt(p.count)} (${p.pct}%)`})));
+  // 6. seasons
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  for (const g of ["violent", "property"]) vbars("c-s-" + g, R.seasons[g].map((v, i) => ({value: v, label: MON[i], tip: `${MON[i]}: ${v} a day`})), {h: 180});
+}
+
+fill();
+map = L.map("map", {scrollWheelZoom: false, zoomSnap: .25, attributionControl: true}).setView([29.76, -95.37], 10);
+map.attributionControl.setPrefix("").addAttribution("Boundaries: City of Houston");
+pick.onchange = drawMap; drawMap(); panel(null);
+map.fitBounds(layer.getBounds(), {padding: [4, 4]});
+charts();
+let lastW = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; charts(); if (selected) panel(selected); } });
+</script>
+</body>
+</html>
